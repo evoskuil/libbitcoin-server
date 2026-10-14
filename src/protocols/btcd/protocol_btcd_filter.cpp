@@ -851,6 +851,7 @@ void protocol_btcd::do_search_raw_transactions(const hashes& keys,
 {
     BC_ASSERT(!stranded());
 
+    histories pooled{};
     database::touches matched{};
     auto& query = archive();
     const auto limit = btcd_options().maximum_history;
@@ -869,18 +870,44 @@ void protocol_btcd::do_search_raw_transactions(const hashes& keys,
         }
 
         matched.insert(matched.end(), part.cbegin(), part.cend());
+
+        histories unconfirmed{};
+        if (const auto fault = query.get_unconfirmed_history(stopping_,
+            unconfirmed, key, limit, turbo_))
+        {
+            if (fault == database::error::query_canceled)
+                return;
+
+            POST_BTCD(complete_search_raw_transactions, fault,
+                to_shared<array_t>(), gate);
+            return;
+        }
+
+        pooled.insert(pooled.end(), unconfirmed.cbegin(), unconfirmed.cend());
     }
 
     // A transaction can pay more than one of the searched scripts.
     if (keys.size() > one)
+    {
         database::touch::sort_and_merge(matched);
+        database::history::filter_sort_and_dedup(pooled);
+    }
 
-    // Touches ascend in block order, btcd's default order.
+    // Touches ascend in block order with unconfirmed last, btcd's default
+    // order.
+    database::tx_links links{};
+    links.reserve(matched.size() + pooled.size());
+    for (const auto& touch: matched)
+        links.push_back(touch.link);
+
+    for (const auto& entry: pooled)
+        links.push_back(query.to_tx(entry.tx.hash()));
+
     if (reverse)
-        std::reverse(matched.begin(), matched.end());
+        std::reverse(links.begin(), links.end());
 
     array_t found{};
-    for (const auto& touch: matched)
+    for (const database::tx_link link: links)
     {
         if (stopping_)
             return;
@@ -894,7 +921,6 @@ void protocol_btcd::do_search_raw_transactions(const hashes& keys,
         if (found.size() == count)
             break;
 
-        const auto& link = touch.link;
         if (query.is_pruned_tx(link))
         {
             constexpr auto code = error::btcd::invalid_address_or_key;
