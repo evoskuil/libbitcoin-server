@@ -939,7 +939,12 @@ build_gnu()
 
     display_configure_options "$@"
 
-    "${BUILD_PATH}/configure" ${VERBOSITY_GNU} "$@"
+    if [[ "${PROJECT}" == "libbitcoin-server" ]]; then
+        CFLAGS="${CFLAGS} ${PROJECT_FLAGS}" CXXFLAGS="${CXXFLAGS} ${PROJECT_FLAGS}" \
+            "${BUILD_PATH}/configure" ${VERBOSITY_GNU} "$@"
+    else
+        "${BUILD_PATH}/configure" ${VERBOSITY_GNU} "$@"
+    fi
 
     # make
     if [[ ${JOBS} -gt ${SEQUENTIAL} ]]; then
