@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { type Faucet, useBlockchainClient } from '@/lib/api/client';
 import { faucetRefusal, loadClaims, saveClaim, type PaidClaim } from '@/lib/faucet';
-import { useFaucetBalance } from '@/lib/hooks/useBlockchainData';
 import { inferAddressType } from '@/lib/utils/address';
 
 export type FaucetClaim =
@@ -10,13 +9,12 @@ export type FaucetClaim =
   | { state: 'paid'; txid: string; address: string }
   | { state: 'refused'; message: string };
 
-/** A claim of the faucet as it is made, the claims paid to this browser and the faucet balance. */
+/** A claim of the faucet as it is made and the claims paid to this browser. */
 export function useFaucetClaim(faucet: Faucet) {
   const client = useBlockchainClient();
   const [address, setAddress] = useState('');
   const [claim, setClaim] = useState<FaucetClaim>({ state: 'idle' });
   const [claims, setClaims] = useState<PaidClaim[]>(() => loadClaims(faucet.address));
-  const balance = useFaucetBalance(Boolean(client.getFaucetBalance));
   const payee = address.trim();
   const claiming = claim.state === 'claiming';
   const own = payee === faucet.address;
@@ -35,7 +33,6 @@ export function useFaucetClaim(faucet: Faucet) {
       (txid) => {
         setClaim({ state: 'paid', txid, address: payee });
         setClaims(saveClaim(faucet.address, { txid, address: payee, time: Date.now() }));
-        void balance.refetch();
       },
       (error: unknown) => {
         setClaim({ state: 'refused', message: faucetRefusal(error, faucet.cooldownMinutes) });
@@ -43,5 +40,5 @@ export function useFaucetClaim(faucet: Faucet) {
     );
   };
 
-  return { address, payee, valid, own, claim, claiming, claims, balance, edit, submit };
+  return { address, payee, valid, own, claim, claiming, claims, edit, submit };
 }

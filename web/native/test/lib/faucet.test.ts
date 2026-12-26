@@ -2,7 +2,6 @@ import { expect, test } from 'vitest';
 import {
   claimFaucet,
   cooldownEnd,
-  dailyRemaining,
   faucetKind,
   FaucetRefusedError,
   faucetRefusal,
@@ -10,9 +9,7 @@ import {
   faucetTarget,
   faucetTotals,
   formatCountdown,
-  fundedClaims,
   loadClaims,
-  parseFaucetBalance,
   saveClaim,
 } from '@/lib/faucet';
 import { walletEntries, type WalletTx } from '@/lib/wallet';
@@ -104,30 +101,6 @@ test('faucetRefusal__not_a_refusal__unreachable', () => {
   expect(faucetRefusal(new TypeError('Failed to fetch'))).toBe('The faucet could not be reached.');
 });
 
-test('parseFaucetBalance reads the spendable and immature satoshis', () => {
-  expect(
-    parseFaucetBalance({ address: 'tb1q', spendable: 150_000, immature: 5_000_000_000, unconfirmed: 7 })
-  ).toEqual({
-    spendable: 150_000,
-    immature: 5_000_000_000,
-    unconfirmed: 7,
-  });
-});
-
-test('parseFaucetBalance rejects a malformed balance', () => {
-  expect(() => parseFaucetBalance({ spendable: -1, immature: 0, unconfirmed: 0 })).toThrow(TypeError);
-  expect(() => parseFaucetBalance({ spendable: 1, immature: 0 })).toThrow(TypeError);
-  expect(() => parseFaucetBalance(null)).toThrow(TypeError);
-});
-
-test('fundedClaims__balance_of_two_and_a_half__two', () => {
-  expect(fundedClaims(250_000, 100_000)).toBe(2);
-});
-
-test('fundedClaims__amount_unknown__undefined', () => {
-  expect(fundedClaims(250_000)).toBeUndefined();
-});
-
 test('loadClaims__nothing_saved__empty', () => {
   expect(loadClaims('faucet', storage())).toEqual([]);
 });
@@ -201,25 +174,4 @@ test('faucetEntries__paid__payments_latest_first', () => {
 
 test('faucetEntries__funding__receipts_within_limit', () => {
   expect(faucetEntries(history(), false, 1).map((entry) => entry.tx.hash)).toEqual([hash('b')]);
-});
-
-test('parseFaucetBalance__daily_paid__served', () => {
-  expect(parseFaucetBalance({ spendable: 5, immature: 0, unconfirmed: 0, daily_paid: 3 })).toEqual({ spendable: 5, immature: 0, unconfirmed: 0, dailyPaid: 3 });
-});
-
-test('parseFaucetBalance__negative_daily_paid__type_error', () => {
-  expect(() => parseFaucetBalance({ spendable: 5, immature: 0, unconfirmed: 0, daily_paid: -1 })).toThrow(TypeError);
-});
-
-test('dailyRemaining__limit_partly_paid__difference', () => {
-  expect(dailyRemaining(1_000, 300)).toBe(700);
-});
-
-test('dailyRemaining__paid_over_limit__zero', () => {
-  expect(dailyRemaining(1_000, 1_200)).toBe(0);
-});
-
-test('dailyRemaining__unlimited_or_not_served__undefined', () => {
-  expect(dailyRemaining(0, 300)).toBeUndefined();
-  expect(dailyRemaining(1_000)).toBeUndefined();
 });

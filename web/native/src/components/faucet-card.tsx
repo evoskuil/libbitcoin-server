@@ -9,7 +9,7 @@ import { addressPath, faucetPath, transactionPath } from '@/lib/utils/routes';
 
 /** The faucet of the node: claim its payment to an address. */
 export function FaucetCard({ faucet, unit }: { faucet: Faucet; unit: string }) {
-  const { address, valid, claim, claiming, balance, edit, submit } = useFaucetClaim(faucet);
+  const { address, valid, claim, claiming, edit, submit } = useFaucetClaim(faucet);
   const coins = (sats: number) => `${formatNumber(satsToBtc(sats), { maximumFractionDigits: 8 })} ${unit}`.trim();
   const amount = faucet.amount === undefined ? undefined : coins(faucet.amount);
 
@@ -46,13 +46,6 @@ export function FaucetCard({ faucet, unit }: { faucet: Faucet; unit: string }) {
           {amount ? `Send ${amount}` : 'Send'}
         </button>
       </form>
-      {balance.data && (
-        <p className="text-textMuted text-sm">
-          <span className="text-textPrimary">{coins(balance.data.spendable)}</span> available
-          {balance.data.immature > 0 && <>, {coins(balance.data.immature)} maturing</>}
-          {balance.data.unconfirmed > 0 && <>, {coins(balance.data.unconfirmed)} unconfirmed</>}
-        </p>
-      )}
       <div className="min-h-5 text-sm">
         {claim.state === 'claiming' && (
           <Spinner label="Paying" />

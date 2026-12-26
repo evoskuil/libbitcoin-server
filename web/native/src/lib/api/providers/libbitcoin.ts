@@ -48,7 +48,7 @@ import {
 } from './libbitcoin-mapper';
 import { identifyMiner, type Miner } from '@/lib/utils/miner';
 import { transactionRate } from '@/lib/utils/format';
-import { claimFaucet, FAUCET_BALANCE_TARGET, parseFaucetBalance, type FaucetBalance } from '@/lib/faucet';
+import { claimFaucet } from '@/lib/faucet';
 import { isAddressPath } from '@/lib/utils/routes';
 import { replyStatus, requestPool, type PoolLease, type PoolListener, type SocketReply } from '@/lib/api/request-pool';
 
@@ -1822,10 +1822,6 @@ export function createLibbitcoinClient({
 
     claimFaucet(address: string): Promise<string> {
       return claimFaucet(baseUrl, address);
-    },
-
-    async getFaucetBalance(): Promise<FaucetBalance> {
-      return parseFaucetBalance(await fetchJson<unknown>(baseUrl, FAUCET_BALANCE_TARGET));
     },
 
     holdAddressOutputs(hash: string, turbo: boolean): AddressOutputsHold {

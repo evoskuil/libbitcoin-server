@@ -12,14 +12,11 @@ import { Spinner } from '@/components/spinner';
 import { Toggle } from '@/components/toggle';
 import {
   cooldownEnd,
-  dailyRemaining,
-  FAUCET_BALANCE_TARGET,
   faucetEntries,
   faucetKind,
   faucetTarget,
   faucetTotals,
   formatCountdown,
-  fundedClaims,
   type FaucetKind,
   type PaidClaim,
 } from '@/lib/faucet';
@@ -30,7 +27,8 @@ import { usePageTitle } from '@/lib/hooks/usePageTitle';
 import { formatHash, formatNumber, formatTimestamp, satsToBtc } from '@/lib/utils/format';
 import { accountPath, addressPath, blockByHeightPath, transactionPath } from '@/lib/utils/routes';
 import { PAGE_LABEL, PAGE_SUBTITLE, PAGE_TITLE, TABLE_FRAME, TABLE_HEADER } from '@/lib/utils/styles';
-import { coinUnit, formatAmount, walletEntries, type TxStatus, type WalletAccount, type WalletEntry } from '@/lib/wallet';
+import { coinUnit, formatAmount, isTainted, walletBalance, walletEntries, type TxStatus, type WalletAccount, type WalletEntry } from '@/lib/wallet';
+import { braced } from '@/routes/wallet';
 
 const CARD = 'border-accent/30 bg-surface/80 rounded-2xl border p-6';
 const CARD_LABEL = 'text-accentSecondary text-xs tracking-wide uppercase';
@@ -131,7 +129,7 @@ function FaucetView({
   worthless: boolean;
 }) {
   const client = useBlockchainClient();
-  const { address, payee, valid, own, claim, claiming, claims, balance, edit, submit } = useFaucetClaim(faucet);
+  const { address, payee, valid, own, claim, claiming, claims, edit, submit } = useFaucetClaim(faucet);
   const descriptor = `addr(${faucet.address})`;
   const accounts = useMemo(() => [descriptor], [descriptor]);
   const { status, opened } = useAccountFeed(accounts);
@@ -139,6 +137,10 @@ function FaucetView({
   const ledger = useMemo(
     () => (account ? walletEntries(account.txs, account.height, account.conflicts) : undefined),
     [account]
+  );
+  const balance = useMemo(
+    () => (account && ledger ? walletBalance(ledger, account.conflicts) : undefined),
+    [account, ledger]
   );
   // The day's figures move with the clock, read anew each minute.
   const now = Math.floor(useNow(60_000) / 1000);
@@ -151,12 +153,7 @@ function FaucetView({
 
   const coins = (sats: number) => `${formatNumber(satsToBtc(sats), { maximumFractionDigits: 8 })} ${unit}`.trim();
   const amount = faucet.amount === undefined ? undefined : coins(faucet.amount);
-  const funded = balance.data ? fundedClaims(balance.data.spendable, faucet.amount) : undefined;
   const cooldown = faucet.cooldownMinutes;
-  const empty = funded === 0;
-  const left = dailyRemaining(faucet.dailyLimit, balance.data?.dailyPaid);
-  const exhausted = left !== undefined && faucet.amount !== undefined && left < faucet.amount;
-  const coming = (balance.data?.immature ?? 0) + (balance.data?.unconfirmed ?? 0);
   const base = client.metadata.endpoint ?? globalThis.location.origin;
 
   const onSubmit = (event: FormEvent) => {
@@ -197,25 +194,14 @@ function FaucetView({
             />
             <button
               type="submit"
-              disabled={claiming || !valid || empty || exhausted}
+              disabled={claiming || !valid}
               className="border-accent text-accent hover:bg-accentSecondary/20 shrink-0 rounded-md border px-6 py-3 text-sm font-medium disabled:opacity-50"
             >
               {amount ? `Send ${amount}` : 'Send'}
             </button>
           </form>
           <div className="min-h-6 text-sm" aria-live="polite">
-            {claim.state === 'idle' && empty && (
-              <p className="text-amber-300">
-                The faucet is empty.{' '}
-                {coming > 0
-                  ? `${coins(coming)} become spendable as blocks confirm.`
-                  : 'Refill it at the address below.'}
-              </p>
-            )}
-            {claim.state === 'idle' && !empty && exhausted && (
-              <p className="text-amber-300">The faucet has paid its limit for today.</p>
-            )}
-            {claim.state === 'idle' && !empty && !exhausted && payee !== '' && !valid && (
+            {claim.state === 'idle' && payee !== '' && !valid && (
               <p className="text-amber-300">{own ? 'This is the address of the faucet.' : 'This is not an address.'}</p>
             )}
             {claim.state === 'claiming' && <Spinner label="Paying" />}
@@ -257,22 +243,23 @@ function FaucetView({
 
         <div className={`${CARD} flex flex-col gap-5`}>
           <div className="space-y-1">
-            <p className={CARD_LABEL}>Available</p>
+            <p className={CARD_LABEL}>Balance</p>
             <p className="text-textPrimary text-2xl font-semibold tabular-nums">
-              {balance.data ? coins(balance.data.spendable) : balance.isError ? 'Unavailable' : <Spinner label="Loading…" />}
-            </p>
-            <p className="text-textMuted text-sm">
-              {funded === undefined
-                ? ' '
-                : funded === 0
-                  ? 'Not enough for a claim.'
-                  : `Enough for ${formatNumber(funded, { maximumFractionDigits: 0 })} claim${funded === 1 ? '' : 's'}.`}
+              {balance ? (
+                <Link to={accountPath(descriptor)} className="hover:text-accent" title="Account page">
+                  {braced(coins(balance.confirmed + balance.immature), isTainted(balance))}
+                </Link>
+              ) : status === 'live' || status === 'loading' ? (
+                <Spinner label="Loading…" />
+              ) : (
+                'Unavailable'
+              )}
             </p>
           </div>
           <dl className="space-y-2 text-sm">
-            {left !== undefined && <Rule label="Left today" value={coins(left)} />}
-            <Rule label="Maturing block rewards" value={balance.data ? coins(balance.data.immature) : '—'} />
-            <Rule label="Unconfirmed deposits" value={balance.data ? coins(balance.data.unconfirmed) : '—'} />
+            <Rule label="Confirmed" value={balance ? coins(balance.confirmed) : '—'} />
+            <Rule label="Maturing block rewards" value={balance ? coins(balance.immature) : '—'} />
+            <Rule label="Unconfirmed" value={balance ? coins(balance.expected) : '—'} />
             <Rule
               label="Top block"
               value={
@@ -348,7 +335,6 @@ function FaucetView({
             <h2 className="text-accent text-lg font-semibold">Claim without this page</h2>
           </div>
           <Command label="Claim to an address" command={`curl -X POST ${base}${faucetTarget('<address>').replace('%3Caddress%3E', '<address>')}`} />
-          <Command label="Read the balance" command={`curl ${base}${FAUCET_BALANCE_TARGET}`} />
           <p className="text-textMuted text-sm">
             A claim answers with the hash of the paying transaction, or with the reason it was refused.
           </p>

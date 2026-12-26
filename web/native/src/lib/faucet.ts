@@ -13,31 +13,6 @@ export class FaucetRefusedError extends Error {
   }
 }
 
-/** The native target of the faucet balance. */
-export const FAUCET_BALANCE_TARGET = '/v1/faucet?format=json';
-
-/** Satoshis of the faucet: what claims can spend, coinbase not yet mature,
- * deposits not yet confirmed, and what it paid within the day if served. */
-export interface FaucetBalance {
-  spendable: number;
-  immature: number;
-  unconfirmed: number;
-  dailyPaid?: number;
-}
-
-function isSatoshis(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-}
-
-/** The faucet balance served by the node. */
-export function parseFaucetBalance(raw: unknown): FaucetBalance {
-  const { spendable, immature, unconfirmed, daily_paid: dailyPaid } = (raw ?? {}) as Record<string, unknown>;
-  if (!isSatoshis(spendable) || !isSatoshis(immature) || !isSatoshis(unconfirmed))
-    throw new TypeError('Invalid faucet balance.');
-  if (dailyPaid !== undefined && !isSatoshis(dailyPaid)) throw new TypeError('Invalid faucet balance.');
-  return { spendable, immature, unconfirmed, ...(dailyPaid === undefined ? {} : { dailyPaid }) };
-}
-
 /** The native target that claims a faucet payment to the address. */
 export function faucetTarget(address: string): string {
   return `/v1/faucet/${encodeURIComponent(address)}?format=json`;
@@ -85,17 +60,6 @@ export async function claimFaucet(
   const txid = text.replace(/^"|"$/gu, '');
   if (!TXID.test(txid)) throw new TypeError('Invalid response from the faucet.');
   return txid;
-}
-
-/** The satoshis the day still pays: undefined if the day is unlimited or its
- * payments are not served. */
-export function dailyRemaining(dailyLimit?: number, dailyPaid?: number): number | undefined {
-  return !dailyLimit || dailyPaid === undefined ? undefined : Math.max(0, dailyLimit - dailyPaid);
-}
-
-/** The claims of the balance: how many payments of the amount it funds, fees aside. */
-export function fundedClaims(spendable: number, amount?: number): number | undefined {
-  return amount === undefined || amount <= 0 ? undefined : Math.floor(spendable / amount);
 }
 
 /** A claim paid to this browser: the paying tx, the address paid and when (ms). */

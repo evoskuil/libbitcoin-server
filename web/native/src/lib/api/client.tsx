@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import type { FaucetBalance } from '@/lib/faucet';
 import type { Miner } from '@/lib/utils/miner';
 import { createLibbitcoinClient } from './providers/libbitcoin';
 import type { PoolLease, PoolListener } from './request-pool';
@@ -387,8 +386,6 @@ export interface BlockchainClient {
   getAddressTransactions(address: string, turbo: boolean, cursor?: string): Promise<AddressActivityItem[]>;
   /** Claim a faucet payment to the address, the id of the paying tx. */
   claimFaucet?(address: string): Promise<string>;
-  /** The spendable and immature satoshis of the faucet. */
-  getFaucetBalance?(): Promise<FaucetBalance>;
   /** The outputs of an address (script hash) held by its subscription. */
   holdAddressOutputs?(hash: string, turbo: boolean): AddressOutputsHold;
   subscribeToEvents(handler: BlockchainEventHandler): () => void;
