@@ -114,6 +114,24 @@ BC_AUTO_TEST_CASE(faucet__to_fee__zero_rate__zero)
     BC_REQUIRE_EQUAL(faucet::to_fee(1, payee, 0.0), 0u);
 }
 
+// prioritize
+
+BC_AUTO_TEST_CASE(faucet__prioritize__confirmed_and_unconfirmed__confirmed_first_by_value_descending)
+{
+    database::unspent_outputs outputs{ confirmed(0, 1'000), confirmed(1, 3'000), confirmed(2, 2'000), unconfirmed(3, 4'000), unconfirmed(4, 5'000) };
+    const database::unspent_outputs expected{ confirmed(1, 3'000), confirmed(2, 2'000), confirmed(0, 1'000), unconfirmed(4, 5'000), unconfirmed(3, 4'000) };
+    faucet::prioritize(outputs);
+    BC_REQUIRE(outputs == expected);
+}
+
+BC_AUTO_TEST_CASE(faucet__prioritize__equal_values__order_retained)
+{
+    database::unspent_outputs outputs{ confirmed(1, 1'000), confirmed(0, 1'000) };
+    const auto expected = outputs;
+    faucet::prioritize(outputs);
+    BC_REQUIRE(outputs == expected);
+}
+
 // to_payment
 
 BC_AUTO_TEST_CASE(faucet__to_payment__invalid_key__null)

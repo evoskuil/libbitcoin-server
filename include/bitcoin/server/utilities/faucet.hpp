@@ -49,6 +49,10 @@ public:
     static uint64_t to_fee(size_t count, const system::chain::script& payee,
         double fee_rate) NOEXCEPT;
 
+    /// Order the unspent outputs to be spent, confirmed first and then by value
+    /// descending.
+    static void prioritize(database::unspent_outputs& unspent) NOEXCEPT;
+
     /// The signed payment of the amount to the payee, spending the outputs of
     /// the key, change returned to the key. Null if not signed.
     static system::chain::transaction::cptr to_payment(

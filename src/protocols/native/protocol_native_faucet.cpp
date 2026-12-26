@@ -229,6 +229,7 @@ void protocol_native::handle_faucet_states(const code& ec,
     }
 
     drop_deposits(*unspent);
+    faucet::prioritize(*unspent);
     handler(error::success, unspent);
 }
 

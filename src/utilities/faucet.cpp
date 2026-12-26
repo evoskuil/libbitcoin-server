@@ -72,6 +72,18 @@ uint64_t faucet::to_fee(size_t count, const script& payee,
     return to_ceilinged_integer<uint64_t>(fee_rate * payment.virtual_size());
 }
 
+void faucet::prioritize(database::unspent_outputs& unspent) NOEXCEPT
+{
+    std::stable_sort(unspent.begin(), unspent.end(),
+        [](const auto& left, const auto& right) NOEXCEPT
+        {
+            if (left.confirmed() != right.confirmed())
+                return left.confirmed();
+
+            return left.out.value() > right.out.value();
+        });
+}
+
 transaction::cptr faucet::to_payment(const database::outpoints& spent,
     const ec_secret& key, const script& payee, uint64_t amount,
     double fee_rate) NOEXCEPT
