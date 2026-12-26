@@ -114,6 +114,11 @@ BC_AUTO_TEST_CASE(native__faucet__other_network_address__bad_request)
     BC_REQUIRE(post_response("/v1/faucet/tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx?format=json", "").result() == http::status::bad_request);
 }
 
+BC_AUTO_TEST_CASE(native__faucet__faucet_address__bad_request)
+{
+    BC_REQUIRE(post_response("/v1/faucet/" FAUCET_ADDRESS "?format=json", "").result() == http::status::bad_request);
+}
+
 BC_AUTO_TEST_CASE(native__faucet__unfunded__service_unavailable_faucet_unfunded)
 {
     const auto response = post_response("/v1/faucet/" PAYEE_ADDRESS "?format=json", "");

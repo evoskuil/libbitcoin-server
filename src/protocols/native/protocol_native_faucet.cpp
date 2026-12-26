@@ -58,6 +58,13 @@ void protocol_native::handle_post_faucet(const code& ec, interface::faucet,
     }
 
     const auto script = address.output_script(prefix);
+    const auto& own = server_settings().wallet.faucet_address;
+    if (script == own.output_script(prefix))
+    {
+        send_bad_request();
+        return;
+    }
+
     open_claim(opposite().host(), script.hash(),
         BIND(handle_open_claim, _1, _2, media, script, gate()));
 }
