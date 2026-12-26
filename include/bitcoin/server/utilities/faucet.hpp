@@ -19,10 +19,6 @@
 #ifndef LIBBITCOIN_SERVER_UTILITIES_FAUCET_HPP
 #define LIBBITCOIN_SERVER_UTILITIES_FAUCET_HPP
 
-#include <chrono>
-#include <map>
-#include <unordered_map>
-#include <unordered_set>
 #include <bitcoin/server/define.hpp>
 
 namespace libbitcoin {

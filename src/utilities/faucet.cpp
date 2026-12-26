@@ -18,7 +18,6 @@
  */
 #include <bitcoin/server/utilities/faucet.hpp>
 
-#include <chrono>
 #include <bitcoin/server/define.hpp>
 #include <bitcoin/server/error/error.hpp>
 
