@@ -137,10 +137,15 @@ function servicePool(baseUrl: string): ReturnType<typeof requestPool> | undefine
 }
 
 // The reply to a target of a service, over its request sockets.
-async function poolRequest(baseUrl: string, target: string, signal?: AbortSignal): Promise<SocketReply> {
+async function poolReply(baseUrl: string, target: string, signal?: AbortSignal, timeoutMs?: number): Promise<SocketReply> {
   const pool = servicePool(baseUrl);
   if (!pool) throw new TypeError(`No websocket for ${baseUrl}.`);
-  const reply = await pool(target, signal, isAddressPath(target) ? ADDRESS_REQUEST_TIMEOUT_MS : undefined);
+  return pool(target, signal, timeoutMs);
+}
+
+// As poolReply, a reply that is an error thrown.
+async function poolRequest(baseUrl: string, target: string, signal?: AbortSignal): Promise<SocketReply> {
+  const reply = await poolReply(baseUrl, target, signal, isAddressPath(target) ? ADDRESS_REQUEST_TIMEOUT_MS : undefined);
   if (typeof reply === 'string') {
     const status = replyStatus(reply);
     if (status !== undefined) {
@@ -1821,7 +1826,7 @@ export function createLibbitcoinClient({
     },
 
     claimFaucet(address: string): Promise<string> {
-      return claimFaucet(baseUrl, address);
+      return claimFaucet(address, (target) => poolReply(baseUrl, target, undefined, ADDRESS_REQUEST_TIMEOUT_MS));
     },
 
     holdAddressOutputs(hash: string, turbo: boolean): AddressOutputsHold {

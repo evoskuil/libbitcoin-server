@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { type Faucet, useBlockchainClient } from '@/lib/api/client';
-import { faucetRefusal, loadClaims, saveClaim, type PaidClaim } from '@/lib/faucet';
+import { errorText } from '@/components/error-notice';
+import { loadClaims, saveClaim, type PaidClaim } from '@/lib/faucet';
 import { inferAddressType } from '@/lib/utils/address';
 
 export type FaucetClaim =
@@ -35,7 +36,7 @@ export function useFaucetClaim(faucet: Faucet) {
         setClaims(saveClaim(faucet.address, { txid, address: payee, time: Date.now() }));
       },
       (error: unknown) => {
-        setClaim({ state: 'refused', message: faucetRefusal(error, faucet.cooldownMinutes) });
+        setClaim({ state: 'refused', message: errorText(error) });
       }
     );
   };
