@@ -132,7 +132,7 @@ transaction::cptr faucet::to_payment(const database::outpoints& spent,
         }, max_input_sequence);
     }
 
-    return to_shared<transaction>(payment_version, spends, pays, zero);
+    return to_shared<transaction>(payment_version, spends, pays, 0_u32);
 }
 
 // claims
