@@ -30,8 +30,16 @@ constexpr uint64_t amount = 100'000;
 constexpr size_t top = 500;
 constexpr uint64_t fee1 = 141;
 constexpr uint64_t fee2 = 209;
-static const ec_secret key{ base16_hash("0101010101010101010101010101010101010101010101010101010101010101") };
-static const script payee{ script::to_pay_witness_key_hash_pattern(short_hash{ 0x42 }) };
+static const ec_secret key
+{
+    base16_hash("0101010101010101010101010101010101010101010101010101010101010101")
+};
+
+static const script payee
+{
+    script::to_pay_witness_key_hash_pattern(short_hash{ 0x42 })
+};
+
 static const hash_digest payee1{ 0x01 };
 static const hash_digest payee2{ 0x02 };
 static const hash_digest payee3{ 0x03 };
@@ -45,7 +53,8 @@ static ec_compressed to_point() NOEXCEPT
 
 static script to_change() NOEXCEPT
 {
-    return script::to_pay_witness_key_hash_pattern(bitcoin_short_hash(to_point()));
+    const auto hash = bitcoin_short_hash(to_point());
+    return script::to_pay_witness_key_hash_pattern(hash);
 }
 
 // An output of the value, distinguished by its index.
@@ -54,26 +63,33 @@ static database::outpoint prevout(uint32_t index, uint64_t value) NOEXCEPT
     return { { hash_digest{ 0x07 }, index }, value };
 }
 
-static unspent confirmed(uint32_t index, uint64_t value, size_t height=one, size_t position=one) NOEXCEPT
+static unspent confirmed(uint32_t index, uint64_t value, size_t height = one,
+    size_t position = one) NOEXCEPT
 {
     return { prevout(index, value), height, position };
 }
 
 static unspent unconfirmed(uint32_t index, uint64_t value) NOEXCEPT
 {
-    return confirmed(index, value, unspent::unused_height, unspent::unconfirmed_position);
+    return confirmed(index, value, unspent::unused_height,
+        unspent::unconfirmed_position);
 }
 
-static bool is_signed(const transaction& tx, uint32_t index, uint64_t value) NOEXCEPT
+static bool is_signed(const transaction& tx, uint32_t index,
+    uint64_t value) NOEXCEPT
 {
+    const auto point = to_point();
     const auto& stack = tx.inputs_ptr()->at(index)->witness().stack();
     const auto& endorse = *stack.front();
-    const script subscript{ script::to_pay_key_hash_pattern(bitcoin_short_hash(to_point())) };
+    const auto& public_key = *stack.back();
+    const data_slice der{ endorse.begin(), std::prev(endorse.end()) };
+    const auto hash = bitcoin_short_hash(point);
+    const script subscript{ script::to_pay_key_hash_pattern(hash) };
     ec_signature signature{};
-    return stack.size() == two &&
-        *stack.back() == to_chunk(to_point()) &&
-        ecdsa::decode_signature(signature, { endorse.begin(), std::prev(endorse.end()) }, false) &&
-        tx.check_signature(signature, *stack.back(), subscript, index, value, endorse.back(), script_version::segwit, flags::bip143_rule);
+    return stack.size() == two && public_key == to_chunk(point) &&
+        ecdsa::decode_signature(signature, der, false) &&
+        tx.check_signature(signature, public_key, subscript, index, value,
+            endorse.back(), script_version::segwit, flags::bip143_rule);
 }
 
 // to_balance
