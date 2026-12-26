@@ -405,9 +405,6 @@ private:
 
     using tx_details = std::vector<tx_detail>;
     using fees_ptr = std::shared_ptr<system::json::object>;
-    using unspent_ptr = std::shared_ptr<database::unspent_outputs>;
-    using unspent_handler = std::function<void(const code&,
-        const unspent_ptr&)>;
 
     // Serializers.
     // ------------------------------------------------------------------------
@@ -616,32 +613,12 @@ private:
         const system::chain::transaction::cptr& tx, uint8_t media,
         const gate_t::ptr& gate) NOEXCEPT;
 
-    void handle_open_claim(const code& ec, size_t claim, uint8_t media,
-        const system::chain::script& payee, const gate_t::ptr& gate) NOEXCEPT;
-    void handle_claim_unspent(const code& ec, const unspent_ptr& unspent,
-        size_t claim, uint8_t media,
-        const system::chain::script& payee, const gate_t::ptr& gate) NOEXCEPT;
-    void handle_fund_claim(const code& ec, const database::outpoints& spent,
-        size_t claim, uint8_t media, const system::chain::script& payee,
+    void handle_claim_faucet(const code& ec,
+        const system::chain::transaction::cptr& tx, uint8_t media,
         const gate_t::ptr& gate) NOEXCEPT;
-    void pay_faucet(const database::outpoints& spent, size_t claim,
-        uint8_t media, const system::chain::script& payee,
-        const gate_t::ptr& gate) NOEXCEPT;
-    void handle_submit_faucet(const code& ec, size_t link,
-        const system::chain::transaction::cptr& tx, size_t claim,
-        uint8_t media, const gate_t::ptr& gate) NOEXCEPT;
-    void close_faucet(const code& ec,
-        const system::chain::transaction::cptr& tx, size_t claim,
-        uint8_t media, const gate_t::ptr& gate) NOEXCEPT;
     void complete_faucet(const code& ec,
         const system::chain::transaction::cptr& tx, uint8_t media,
         const gate_t::ptr& gate) NOEXCEPT;
-    void get_faucet_unspent(const unspent_handler& handler) NOEXCEPT;
-    void handle_faucet_states(const code& ec,
-        const node::pool_states_cptr& states, const unspent_ptr& unspent,
-        const std::shared_ptr<database::pending_outputs>& pending,
-        const unspent_handler& handler) NOEXCEPT;
-    void drop_deposits(database::unspent_outputs& unspent) const NOEXCEPT;
     void send_refused(const code& reason) NOEXCEPT;
 
     // Utilities.

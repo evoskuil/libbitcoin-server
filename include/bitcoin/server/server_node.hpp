@@ -19,6 +19,7 @@
 #ifndef LIBBITCOIN_SERVER_FULL_NODE_HPP
 #define LIBBITCOIN_SERVER_FULL_NODE_HPP
 
+#include <bitcoin/server/chasers/chasers.hpp>
 #include <bitcoin/server/configuration.hpp>
 #include <bitcoin/server/define.hpp>
 #include <bitcoin/server/sessions/sessions.hpp>
@@ -72,19 +73,10 @@ public:
     /// Faucet.
     /// -----------------------------------------------------------------------
 
-    /// Open a claim of the client paying the payee (thread safe).
-    virtual void open_claim(const std::string& client,
-        const system::hash_digest& payee,
-        faucet::open_handler&& handler) NOEXCEPT;
-
-    /// Hold the unspent outputs that fund the open claim (thread safe).
-    virtual void fund_claim(size_t claim,
-        const std::shared_ptr<database::unspent_outputs>& unspent, size_t top,
+    /// Pay faucet claim of client to payee (thread safe).
+    virtual void claim_faucet(const std::string& client,
         const system::chain::script& payee,
-        faucet::fund_handler&& handler) NOEXCEPT;
-
-    /// Close the open claim, paid or not (thread safe).
-    virtual void close_claim(size_t claim, bool paid) NOEXCEPT;
+        faucet::claim_handler&& handler) NOEXCEPT;
 
 protected:
     /// Session attachments.
@@ -108,7 +100,9 @@ protected:
 
     /// Virtual handlers.
     /// -----------------------------------------------------------------------
+    void do_start(const result_handler& handler) NOEXCEPT override;
     void do_run(const result_handler& handler) NOEXCEPT override;
+    void do_close() NOEXCEPT override;
 
 private:
     using service_counts = std::array<std::atomic<size_t>,
@@ -128,21 +122,12 @@ private:
     void start_statsd(const code& ec, const result_handler& handler) NOEXCEPT;
     void start_accounting(const code& ec, const result_handler& handler) NOEXCEPT;
 
-    void do_open_claim(const std::string& client,
-        const system::hash_digest& payee,
-        const faucet::open_handler& handler) NOEXCEPT;
-    void do_fund_claim(size_t claim,
-        const std::shared_ptr<database::unspent_outputs>& unspent, size_t top,
-        const system::chain::script& payee,
-        const faucet::fund_handler& handler) NOEXCEPT;
-    void do_close_claim(size_t claim, bool paid) NOEXCEPT;
-
     // These are thread safe.
     const configuration& config_;
     service_counts connections_{};
 
     // This is protected by strand.
-    faucet faucet_;
+    chaser_faucet chaser_faucet_;
 };
 
 } // namespace server

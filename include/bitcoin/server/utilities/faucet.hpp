@@ -20,13 +20,12 @@
 #define LIBBITCOIN_SERVER_UTILITIES_FAUCET_HPP
 
 #include <bitcoin/server/define.hpp>
+#include <bitcoin/server/utilities/native_watcher.hpp>
 
 namespace libbitcoin {
 namespace server {
 
-/// The claims of the faucet, limited for each client and each paid script by
-/// the cooldown and for all by the day, the unspent outputs funding a claim
-/// held from the others. Not thread safe.
+/// Faucet claim limits and spendable coins (not thread safe).
 class BCS_API faucet
 {
 public:
@@ -34,76 +33,63 @@ public:
 
     using clock = std::chrono::steady_clock;
     using time = clock::time_point;
-    using open_handler = std::function<void(const code&, size_t)>;
-    using fund_handler = std::function<void(const code&,
-        const database::outpoints&)>;
+    using claim_handler = std::function<void(const code&,
+        const system::chain::transaction::cptr&)>;
 
-    /// Unspent outputs spent by a payment at most.
+    /// Claim of client to payee.
+    struct claim
+    {
+        std::string client{};
+        system::chain::script payee{};
+        time at{};
+    };
+
+    /// Maximum inputs of payment.
     static constexpr size_t maximum_inputs = 100;
 
-    /// Satoshis of change below which it is left to the fee.
+    /// Satoshis below which change is left to fee.
     static constexpr uint64_t minimum_change = 294;
 
-    /// The satoshis of fee of a payment to the payee with change, of the count
-    /// of inputs, each signature of the largest size.
+    /// Fee of payment with change, signatures of maximum size.
     static uint64_t to_fee(size_t count, const system::chain::script& payee,
         double fee_rate) NOEXCEPT;
 
-    /// Order the unspent outputs to be spent, confirmed first and then by value
-    /// descending.
-    static void prioritize(database::unspent_outputs& unspent) NOEXCEPT;
-
-    /// The signed payment of the amount to the payee, spending the outputs of
-    /// the key, change returned to the key. Null if not signed.
+    /// Signed payment to payee, change to key, null if not signed.
     static system::chain::transaction::cptr to_payment(
         const database::outpoints& spent, const system::ec_secret& key,
         const system::chain::script& payee, uint64_t amount,
         double fee_rate) NOEXCEPT;
 
-    /// The satoshis and fee rate of a claim, the minutes between the claims of
-    /// a client or payee (zero disables) and the satoshis of a day (zero is
-    /// unlimited).
+    /// Zero cooldown or daily limit disables limit.
     faucet(uint64_t amount, double fee_rate, uint32_t cooldown_minutes,
         uint64_t daily_limit) NOEXCEPT;
 
-    /// Open a claim of the client paying the payee at the time, limiting its
-    /// client, its payee and the day, otherwise faucet_cooldown or
-    /// faucet_exhausted.
-    code open(size_t& out, const std::string& client,
-        const system::hash_digest& payee, time at) NOEXCEPT;
+    /// Limit client, payee and day, or faucet_cooldown|faucet_exhausted.
+    code open(const claim& claim) NOEXCEPT;
 
-    /// Hold the unspent outputs of the top height that fund the open claim,
-    /// in order, immature coinbases and outputs held by another claim passed
-    /// over, otherwise faucet_unfunded.
-    code fund(database::outpoints& out, size_t claim,
-        const database::unspent_outputs& unspent, size_t top,
-        const system::chain::script& payee) NOEXCEPT;
+    /// Release limits of unpaid claim.
+    void release(const claim& claim) NOEXCEPT;
 
-    /// Close the open claim. If not paid its limits and outputs are released,
-    /// otherwise its outputs once each claim opened before the payment closes.
-    void close(size_t claim, bool paid) NOEXCEPT;
+    /// Drop all coins.
+    void clear() NOEXCEPT;
+
+    /// Apply tx to coins, unconfirmed outputs spendable only if payment.
+    void update(const watched_tx& tx, bool payment) NOEXCEPT;
+
+    /// Select coins mature above top to pay payee, or faucet_unfunded.
+    code fund(database::outpoints& out, size_t top,
+        const system::chain::script& payee) const NOEXCEPT;
 
 private:
-    struct claim
-    {
-        std::string client;
-        system::hash_digest payee;
-        time at;
-
-        // The outputs held and, once paid, the last claim opened before.
-        database::outpoints spent{};
-        size_t last{};
-    };
-
     using clients = std::unordered_map<std::string, time>;
     using payees = std::unordered_map<system::hash_digest, time>;
+    using coins = std::unordered_map<system::chain::point,
+        database::unspent_output>;
 
-    // The claim of the key is within the cooldown, expired claims erased.
+    // Erases expired claims.
     template <typename Claims>
     bool limited(Claims& claims, const typename Claims::key_type& key,
         time at) const NOEXCEPT;
-
-    void release(const claim& closed) NOEXCEPT;
 
     // These are thread safe.
     const uint64_t amount_;
@@ -114,11 +100,10 @@ private:
     // These are not thread safe.
     time day_{};
     uint64_t paid_{};
-    size_t sequence_{};
     clients clients_{};
     payees payees_{};
-    std::map<size_t, claim> claims_{};
-    std::unordered_set<system::chain::point> held_{};
+    coins coins_{};
+    std::unordered_set<system::chain::point> spent_{};
 };
 
 } // namespace server
