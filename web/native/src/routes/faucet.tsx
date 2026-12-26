@@ -34,6 +34,7 @@ const CARD = 'border-accent/30 bg-surface/80 rounded-2xl border p-6';
 const CARD_LABEL = 'text-accentSecondary text-xs tracking-wide uppercase';
 const LINK = 'text-accent hover:text-accentSecondary';
 const ACTIVITY_ROWS = 10;
+const PAYEE = '<receiving_address>';
 
 type Listed = 'paid' | 'funding';
 
@@ -155,6 +156,7 @@ function FaucetView({
   const amount = faucet.amount === undefined ? undefined : coins(faucet.amount);
   const cooldown = faucet.cooldownMinutes;
   const base = client.metadata.endpoint ?? globalThis.location.origin;
+  const url = `${base}${faucetTarget(payee || PAYEE).replace(encodeURIComponent(PAYEE), PAYEE)}`;
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -172,111 +174,78 @@ function FaucetView({
         aside={<FeedState status={status} />}
       />
 
-      <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(18rem,1fr)]">
-        <div className={`${CARD} space-y-5`}>
-          <div className="space-y-1">
-            <p className={CARD_LABEL}>Claim</p>
-            <h2 className="text-accent text-2xl font-semibold">{amount ? `Get ${amount}` : 'Get coins'}</h2>
-          </div>
-          <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row">
-            <input
-              value={address}
-              onChange={(event) => {
-                edit(event.target.value);
-              }}
-              placeholder="Your address"
-              aria-label="Address to pay"
-              aria-invalid={payee !== '' && !valid}
-              autoComplete="off"
-              autoFocus
-              spellCheck={false}
-              className="border-accent/40 bg-surface text-textPrimary placeholder:text-textMuted focus:border-accent focus:ring-accent min-w-0 flex-1 rounded-md border px-4 py-3 font-mono text-sm"
-            />
-            <button
-              type="submit"
-              disabled={claiming || !valid}
-              className="border-accent text-accent hover:bg-accentSecondary/20 shrink-0 rounded-md border px-6 py-3 text-sm font-medium disabled:opacity-50"
-            >
-              {amount ? `Send ${amount}` : 'Send'}
-            </button>
-          </form>
-          <div className="min-h-6 text-sm" aria-live="polite">
-            {claim.state === 'idle' && payee !== '' && !valid && (
-              <p className="text-amber-300">{own ? 'This is the address of the faucet.' : 'This is not an address.'}</p>
-            )}
-            {claim.state === 'claiming' && <Spinner label="Paying" />}
-            {claim.state === 'refused' && (
-              <p role="status" className="text-amber-300">
-                {claim.message}
-              </p>
-            )}
-            {claim.state === 'paid' && (
-              <div role="status" className="space-y-1 rounded-xl border border-emerald-300/30 bg-emerald-300/5 px-4 py-3">
-                <p className="text-emerald-300">
-                  Paid{amount ? ` ${amount}` : ''} to <span className="font-mono break-all">{claim.address}</span>
-                </p>
-                <p className="text-textMuted flex min-w-0 items-center gap-1.5">
-                  <span className="shrink-0">Transaction</span>
-                  <Link to={transactionPath(claim.txid)} title={claim.txid} className={`${LINK} truncate font-mono`}>
-                    {claim.txid}
-                  </Link>
-                  <CopyButton value={claim.txid} label="Copy transaction hash" />
-                </p>
-                <p className="text-textMuted">It is unconfirmed until a block includes it.</p>
-              </div>
-            )}
-          </div>
-          <dl className="border-accent/20 text-textMuted grid gap-x-8 gap-y-2 border-t pt-4 text-sm sm:grid-cols-2">
-            <Rule label="Per claim" value={amount ?? '—'} />
-            <Rule
-              label="Between claims"
-              value={cooldown ? `${formatNumber(cooldown, { maximumFractionDigits: 0 })} min per address and client` : 'No wait'}
-            />
-            <Rule label="Next claim" value={<NextClaim claims={claims} cooldownMinutes={cooldown} />} />
-            <Rule
-              label="Daily limit"
-              value={faucet.dailyLimit === undefined ? '—' : faucet.dailyLimit === 0 ? 'None' : coins(faucet.dailyLimit)}
-            />
-          </dl>
-          {claims.length > 0 && <OwnClaims claims={claims} />}
+      <div className={`${CARD} flex min-w-0 flex-col gap-5`}>
+        <div className="space-y-1">
+          <p className={CARD_LABEL}>Claim</p>
+          <h2 className="text-accent text-2xl font-semibold">{amount ? `Get ${amount}` : 'Get coins'}</h2>
         </div>
-
-        <div className={`${CARD} flex flex-col gap-5`}>
-          <div className="space-y-1">
-            <p className={CARD_LABEL}>Balance</p>
-            <p className="text-textPrimary text-2xl font-semibold tabular-nums">
-              {balance ? (
-                <Link to={accountPath(descriptor)} className="hover:text-accent" title="Account page">
-                  {braced(coins(balance.confirmed + balance.immature), isTainted(balance))}
-                </Link>
-              ) : status === 'live' || status === 'loading' ? (
-                <Spinner label="Loading…" />
-              ) : (
-                'Unavailable'
-              )}
+        <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row">
+          <input
+            value={address}
+            onChange={(event) => {
+              edit(event.target.value);
+            }}
+            placeholder="Receiving address"
+            aria-label="Address to pay"
+            aria-invalid={payee !== '' && !valid}
+            autoComplete="off"
+            autoFocus
+            spellCheck={false}
+            className="border-accent/40 bg-surface text-textPrimary placeholder:text-textMuted focus:border-accent focus:ring-accent min-w-0 flex-1 rounded-md border px-4 py-3 font-mono text-sm"
+          />
+          <button
+            type="submit"
+            disabled={claiming || !valid}
+            className="border-accent text-accent hover:bg-accentSecondary/20 shrink-0 rounded-md border px-6 py-3 text-sm font-medium disabled:opacity-50"
+          >
+            Get
+          </button>
+        </form>
+        <p className="text-textMuted flex items-center gap-2 text-xs">
+          <code className="min-w-0 font-mono break-all">{url}</code>
+          <CopyButton value={url} label="Copy claim URL" />
+        </p>
+        <div className="text-sm empty:hidden" aria-live="polite">
+          {claim.state === 'idle' && payee !== '' && !valid && (
+            <p className="text-amber-300">{own ? 'This is the address of the faucet.' : 'This is not an address.'}</p>
+          )}
+          {claim.state === 'claiming' && <Spinner label="Paying" />}
+          {claim.state === 'refused' && (
+            <p role="status" className="text-amber-300">
+              {claim.message}
             </p>
-          </div>
-          <dl className="space-y-2 text-sm">
-            <Rule label="Confirmed" value={balance ? coins(balance.confirmed) : '—'} />
-            <Rule label="Maturing block rewards" value={balance ? coins(balance.immature) : '—'} />
-            <Rule label="Unconfirmed" value={balance ? coins(balance.expected) : '—'} />
-            <Rule
-              label="Top block"
-              value={
-                account ? (
-                  <Link to={blockByHeightPath(account.height)} className={LINK}>
-                    {formatNumber(account.height, { maximumFractionDigits: 0 })}
-                  </Link>
-                ) : (
-                  '—'
-                )
-              }
-            />
-          </dl>
+          )}
+          {claim.state === 'paid' && (
+            <div role="status" className="space-y-1 rounded-xl border border-emerald-300/30 bg-emerald-300/5 px-4 py-3">
+              <p className="text-emerald-300">
+                Paid{amount ? ` ${amount}` : ''} to <span className="font-mono break-all">{claim.address}</span>
+              </p>
+              <p className="text-textMuted flex min-w-0 items-center gap-1.5">
+                <span className="shrink-0">Transaction</span>
+                <Link to={transactionPath(claim.txid)} title={claim.txid} className={`${LINK} truncate font-mono`}>
+                  {claim.txid}
+                </Link>
+                <CopyButton value={claim.txid} label="Copy transaction hash" />
+              </p>
+              <p className="text-textMuted">It is unconfirmed until a block includes it.</p>
+            </div>
+          )}
         </div>
-      </section>
+        {claims.length > 0 && <OwnClaims claims={claims} />}
+      </div>
 
-      <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+        <Tile
+          label="Next claim"
+          value={<NextClaim claims={claims} cooldownMinutes={cooldown} />}
+          detail={
+            faucet.dailyLimit === undefined
+              ? '\u00a0'
+              : faucet.dailyLimit === 0
+                ? 'No daily limit'
+                : `Daily limit ${coins(faucet.dailyLimit)}`
+          }
+        />
         <Tile
           label="Claims paid"
           value={totals ? formatNumber(totals.payments, { maximumFractionDigits: 0 }) : '—'}
@@ -292,14 +261,35 @@ function FaucetView({
           value={totals?.latest ? <RelativeTime timestamp={totals.latest} /> : totals ? 'None yet' : '—'}
           detail={totals?.latest ? formatTimestamp(totals.latest) : ' '}
         />
-        <Tile
-          label="Received"
-          value={totals ? coins(totals.received) : '—'}
-          detail="Deposits and block rewards"
-        />
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
+        <div className={`${CARD} flex flex-col gap-5`}>
+          <div className="space-y-1">
+            <p className={CARD_LABEL}>Balance</p>
+            <p className={`${balance ? 'text-accent' : 'text-textMuted'} text-2xl font-semibold tabular-nums`}>
+              {balance ? (
+                <>
+                  <Link to={accountPath(descriptor)} className="hover:text-accentSecondary" title="Account page">
+                    {braced(formatAmount(balance.confirmed + balance.immature, false), isTainted(balance))}
+                  </Link>{' '}
+                  <span className="text-textMuted text-base font-normal">{unit}</span>
+                </>
+              ) : status === 'live' || status === 'loading' ? (
+                <Spinner label="Loading…" />
+              ) : (
+                'Unavailable'
+              )}
+            </p>
+          </div>
+          <dl className="space-y-2 text-sm">
+            <Rule label="Confirmed" value={balance ? coins(balance.confirmed) : '—'} />
+            <Rule label="Maturing block rewards" value={balance ? coins(balance.immature) : '—'} />
+            <Rule label="Unconfirmed" value={balance ? coins(balance.expected) : '—'} />
+            <Rule label="Total received" value={totals ? coins(totals.received) : '—'} />
+          </dl>
+        </div>
+
         <div className={`${CARD} space-y-4`}>
           <div className="space-y-1">
             <p className={CARD_LABEL}>Refill</p>
@@ -328,17 +318,6 @@ function FaucetView({
             </div>
           </div>
         </div>
-
-        <div className={`${CARD} space-y-4`}>
-          <div className="space-y-1">
-            <p className={CARD_LABEL}>Interface</p>
-            <h2 className="text-accent text-lg font-semibold">Claim without this page</h2>
-          </div>
-          <Command label="Claim to an address" command={`curl -X POST ${base}${faucetTarget('<address>').replace('%3Caddress%3E', '<address>')}`} />
-          <p className="text-textMuted text-sm">
-            A claim answers with the hash of the paying transaction, or with the reason it was refused.
-          </p>
-        </div>
       </section>
 
       <Activity entries={entries} listed={listed} onListed={setListed} total={ledger?.length} status={status} unit={unit} descriptor={descriptor} />
@@ -348,7 +327,7 @@ function FaucetView({
 
 function Tile({ label, value, detail }: { label: string; value: ReactNode; detail: ReactNode }) {
   return (
-    <div className="border-accent/30 bg-surface/80 space-y-2 rounded-2xl border p-5">
+    <div className={`${CARD} space-y-2`}>
       <p className={CARD_LABEL}>{label}</p>
       <div className="text-textPrimary text-2xl font-semibold tabular-nums">{value}</div>
       <p className="text-textMuted text-sm">{detail}</p>
@@ -391,18 +370,6 @@ function OwnClaims({ claims }: { claims: readonly PaidClaim[] }) {
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-function Command({ label, command }: { label: string; command: string }) {
-  return (
-    <div className="space-y-1">
-      <p className="text-textMuted text-sm">{label}</p>
-      <div className="border-accentSecondary/20 bg-accent/5 flex items-center gap-3 rounded-md border px-3 py-2">
-        <code className="text-textPrimary min-w-0 flex-1 font-mono text-xs break-all">{command}</code>
-        <CopyButton value={command} label="Copy command" />
-      </div>
     </div>
   );
 }

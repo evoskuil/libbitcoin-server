@@ -32,7 +32,7 @@ export function FaucetCard({ faucet, unit }: { faucet: Faucet; unit: string }) {
           onChange={(event) => {
             edit(event.target.value);
           }}
-          placeholder="Your address"
+          placeholder="Receiving address"
           aria-label="Address to pay"
           autoComplete="off"
           spellCheck={false}
@@ -43,7 +43,7 @@ export function FaucetCard({ faucet, unit }: { faucet: Faucet; unit: string }) {
           disabled={claiming || !valid}
           className="border-accent/40 text-accent hover:bg-accentSecondary/20 shrink-0 rounded-md border px-4 py-2 text-sm disabled:opacity-50"
         >
-          {amount ? `Send ${amount}` : 'Send'}
+          Get
         </button>
       </form>
       <div className="min-h-5 text-sm">
