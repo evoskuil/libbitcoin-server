@@ -74,16 +74,10 @@ BC_AUTO_TEST_CASE(native__faucet__get__method_not_allowed)
     BC_REQUIRE_EQUAL(response[http::field::allow], "POST");
 }
 
-BC_AUTO_TEST_CASE(native__faucet__post_balance__method_not_allowed)
+BC_AUTO_TEST_CASE(native__faucet__no_payee__bad_request)
 {
-    const auto response = post_response("/v1/faucet?format=json", "");
-    BC_REQUIRE(response.result() == http::status::method_not_allowed);
-    BC_REQUIRE_EQUAL(response[http::field::allow], "GET");
-}
-
-BC_AUTO_TEST_CASE(native__faucet_balance__no_key__not_implemented)
-{
-    BC_REQUIRE(get_response("/v1/faucet?format=json").result() == http::status::not_implemented);
+    BC_REQUIRE(get_response("/v1/faucet?format=json").result() == http::status::bad_request);
+    BC_REQUIRE(post_response("/v1/faucet?format=json", "").result() == http::status::bad_request);
 }
 
 BC_AUTO_TEST_CASE(native__faucet__extra_segment__bad_request)
@@ -133,28 +127,6 @@ BC_AUTO_TEST_CASE(native__faucet__unfunded_twice__not_held_or_limited)
     BC_REQUIRE_EQUAL(post_response("/v1/faucet/" PAYEE_ADDRESS "?format=json", "").body(), "faucet_unfunded");
 }
 
-BC_AUTO_TEST_CASE(native__faucet_balance__unfunded__zero)
-{
-    const auto response = get_json("/v1/faucet?format=json");
-    const auto& balance = response.as_object();
-    BC_REQUIRE_EQUAL(balance.at("address").as_string(), FAUCET_ADDRESS);
-    BC_REQUIRE_EQUAL(balance.at("spendable").as_int64(), 0);
-    BC_REQUIRE_EQUAL(balance.at("immature").as_int64(), 0);
-    BC_REQUIRE_EQUAL(balance.at("unconfirmed").as_int64(), 0);
-    BC_REQUIRE_EQUAL(balance.at("daily_paid").as_int64(), 0);
-}
-
-BC_AUTO_TEST_CASE(native__faucet_balance__text__zero)
-{
-    BC_REQUIRE_EQUAL(get_text("/v1/faucet?format=text"), "00");
-}
-
-BC_AUTO_TEST_CASE(native__ws_faucet_balance__unfunded__zero)
-{
-    BC_REQUIRE(!ws_upgrade());
-    BC_REQUIRE_EQUAL(ws_get_json("/v1/faucet?format=json").as_object().at("spendable").as_int64(), 0);
-}
-
 BC_AUTO_TEST_CASE(native__ws_faucet__unfunded__faucet_unfunded)
 {
     BC_REQUIRE(!ws_upgrade());
@@ -176,11 +148,6 @@ BC_FIXTURE_TEST_SUITE(native_faucet_no_address_tests, native_faucet_no_address_s
 BC_AUTO_TEST_CASE(native__faucet__address_index_disabled__not_implemented)
 {
     BC_REQUIRE(post_response("/v1/faucet/" PAYEE_ADDRESS "?format=json", "").result() == http::status::not_implemented);
-}
-
-BC_AUTO_TEST_CASE(native__faucet_balance__address_index_disabled__not_implemented)
-{
-    BC_REQUIRE(get_response("/v1/faucet?format=json").result() == http::status::not_implemented);
 }
 
 BC_AUTO_TEST_SUITE_END()

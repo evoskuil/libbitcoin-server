@@ -75,7 +75,7 @@ void protocol_native::handle_open_claim(const code& ec, size_t claim,
 
     const unspent_handler handler
     {
-        BIND(handle_claim_unspent, _1, _2, _3, claim, media, payee, gate)
+        BIND(handle_claim_unspent, _1, _2, claim, media, payee, gate)
     };
 
     PARALLEL(get_faucet_unspent, handler);
@@ -83,7 +83,7 @@ void protocol_native::handle_open_claim(const code& ec, size_t claim,
 
 // private
 void protocol_native::handle_claim_unspent(const code& ec,
-    const unspent_ptr& unspent, uint64_t, size_t claim, uint8_t media,
+    const unspent_ptr& unspent, size_t claim, uint8_t media,
     const chain::script& payee, const gate_t::ptr& gate) NOEXCEPT
 {
     BC_ASSERT(!stranded());
@@ -199,7 +199,7 @@ void protocol_native::get_faucet_unspent(
     if (const auto ec = archive().get_unspent(stopping_, *unspent, *pending,
         key, zero, turbo_))
     {
-        handler(ec, unspent, zero);
+        handler(ec, unspent);
         return;
     }
 
@@ -217,24 +217,25 @@ void protocol_native::handle_faucet_states(const code& ec,
 
     if (ec)
     {
-        handler(ec, unspent, zero);
+        handler(ec, unspent);
         return;
     }
 
     if (!database::unspent_output::filter_sort_and_dedup(*unspent, *pending,
         *states))
     {
-        handler(database::error::integrity, unspent, zero);
+        handler(database::error::integrity, unspent);
         return;
     }
 
-    handler(error::success, unspent, take_deposits(*unspent));
+    drop_deposits(*unspent);
+    handler(error::success, unspent);
 }
 
 // private
 // The unconfirmed outputs not paid by the faucet are removed, as a deposit may
 // not confirm. A tx is of the faucet if each of its inputs spends its script.
-uint64_t protocol_native::take_deposits(
+void protocol_native::drop_deposits(
     database::unspent_outputs& unspent) const NOEXCEPT
 {
     BC_ASSERT(!stranded());
@@ -256,108 +257,10 @@ uint64_t protocol_native::take_deposits(
             });
     };
 
-    uint64_t deposits{};
     std::erase_if(unspent, [&](const auto& output) NOEXCEPT
     {
-        if (output.confirmed() || is_payment(output.out.point().hash()))
-            return false;
-
-        deposits = ceilinged_add(deposits, output.out.value());
-        return true;
+        return !output.confirmed() && !is_payment(output.out.point().hash());
     });
-
-    return deposits;
-}
-
-// handle_get_faucet_balance
-// ----------------------------------------------------------------------------
-
-void protocol_native::handle_get_faucet_balance(const code& ec,
-    interface::faucet_balance, uint8_t, uint8_t media) NOEXCEPT
-{
-    BC_ASSERT(stranded());
-
-    if (stopped(ec))
-        return;
-
-    if (!server_settings().wallet.faucet_address ||
-        !archive().address_enabled())
-    {
-        send_not_implemented();
-        return;
-    }
-
-    const unspent_handler handler
-    {
-        BIND(handle_balance_unspent, _1, _2, _3, media, gate())
-    };
-
-    PARALLEL(get_faucet_unspent, handler);
-}
-
-// private
-void protocol_native::handle_balance_unspent(const code& ec,
-    const unspent_ptr& unspent, uint64_t deposits, uint8_t media,
-    const gate_t::ptr& gate) NOEXCEPT
-{
-    BC_ASSERT(!stranded());
-
-    if (ec)
-    {
-        POST(complete_faucet_balance, ec, zero, faucet::balance{}, media, gate);
-        return;
-    }
-
-    auto balance = faucet::to_balance(*unspent, archive().get_top_confirmed());
-    balance.unconfirmed = deposits;
-    fetch_claimed(BIND(handle_fetch_claimed, _1, _2, balance, media, gate));
-}
-
-// private
-void protocol_native::handle_fetch_claimed(const code& ec, uint64_t paid,
-    const faucet::balance& balance, uint8_t media,
-    const gate_t::ptr& gate) NOEXCEPT
-{
-    POST(complete_faucet_balance, ec, paid, balance, media, gate);
-}
-
-// private
-void protocol_native::complete_faucet_balance(const code& ec, uint64_t paid,
-    const faucet::balance& balance, uint8_t media, const gate_t::ptr&) NOEXCEPT
-{
-    BC_ASSERT(stranded());
-
-    if (stopped())
-        return;
-
-    if (ec)
-    {
-        send_internal_server_error(ec);
-        return;
-    }
-
-    const auto& options = server_settings().wallet;
-    switch (media)
-    {
-        case data:
-            send_chunk(to_bin(balance.spendable));
-            return;
-        case text:
-            send_text(encode_base16(to_bin(balance.spendable)));
-            return;
-        case json:
-            send_json(system::json::object
-            {
-                { "address", options.faucet_address.encoded() },
-                { "spendable", balance.spendable },
-                { "immature", balance.immature },
-                { "unconfirmed", balance.unconfirmed },
-                { "daily_paid", paid }
-            });
-            return;
-    }
-
-    send_not_found();
 }
 
 // private

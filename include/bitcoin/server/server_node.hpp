@@ -86,9 +86,6 @@ public:
     /// Close the open claim, paid or not (thread safe).
     virtual void close_claim(size_t claim, bool paid) NOEXCEPT;
 
-    /// The satoshis of the claims of the day, paid or open (thread safe).
-    virtual void fetch_claimed(faucet::paid_handler&& handler) NOEXCEPT;
-
 protected:
     /// Session attachments.
     /// -----------------------------------------------------------------------
@@ -139,7 +136,6 @@ private:
         const system::chain::script& payee,
         const faucet::fund_handler& handler) NOEXCEPT;
     void do_close_claim(size_t claim, bool paid) NOEXCEPT;
-    void do_fetch_claimed(const faucet::paid_handler& handler) NOEXCEPT;
 
     // These are thread safe.
     const configuration& config_;

@@ -2116,15 +2116,10 @@ BC_AUTO_TEST_CASE(parsers__native_target__faucet_valid__expected)
     BC_REQUIRE_EQUAL(std::get<string_t>(object.at("payee").value()), "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4");
 }
 
-BC_AUTO_TEST_CASE(parsers__native_target__faucet_balance_valid__expected)
+BC_AUTO_TEST_CASE(parsers__native_target__faucet_missing_payee__missing_component)
 {
-    request_t request{};
-    BC_REQUIRE(!native_target(request, "/v1/faucet"));
-    BC_REQUIRE_EQUAL(request.method, "faucet_balance");
-
-    const auto& object = std::get<object_t>(request.params.value());
-    BC_REQUIRE_EQUAL(object.size(), 1u);
-    BC_REQUIRE_EQUAL(std::get<uint8_t>(object.at("version").value()), 1u);
+    request_t out{};
+    BC_REQUIRE_EQUAL(native_target(out, "/v1/faucet"), server::error::missing_component);
 }
 
 BC_AUTO_TEST_CASE(parsers__native_target__faucet_extra_segment__extra_segment)

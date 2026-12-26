@@ -289,8 +289,6 @@ protected:
 
     void handle_post_faucet(const code& ec, interface::faucet,
         uint8_t version, uint8_t media, const std::string& payee) NOEXCEPT;
-    void handle_get_faucet_balance(const code& ec, interface::faucet_balance,
-        uint8_t version, uint8_t media) NOEXCEPT;
 
 protected:
     using media_type = network::http::media_type;
@@ -409,7 +407,7 @@ private:
     using fees_ptr = std::shared_ptr<system::json::object>;
     using unspent_ptr = std::shared_ptr<database::unspent_outputs>;
     using unspent_handler = std::function<void(const code&,
-        const unspent_ptr&, uint64_t)>;
+        const unspent_ptr&)>;
 
     // Serializers.
     // ------------------------------------------------------------------------
@@ -621,7 +619,7 @@ private:
     void handle_open_claim(const code& ec, size_t claim, uint8_t media,
         const system::chain::script& payee, const gate_t::ptr& gate) NOEXCEPT;
     void handle_claim_unspent(const code& ec, const unspent_ptr& unspent,
-        uint64_t deposits, size_t claim, uint8_t media,
+        size_t claim, uint8_t media,
         const system::chain::script& payee, const gate_t::ptr& gate) NOEXCEPT;
     void handle_fund_claim(const code& ec, const database::outpoints& spent,
         size_t claim, uint8_t media, const system::chain::script& payee,
@@ -643,15 +641,7 @@ private:
         const node::pool_states_cptr& states, const unspent_ptr& unspent,
         const std::shared_ptr<database::pending_outputs>& pending,
         const unspent_handler& handler) NOEXCEPT;
-    uint64_t take_deposits(database::unspent_outputs& unspent) const NOEXCEPT;
-    void handle_balance_unspent(const code& ec, const unspent_ptr& unspent,
-        uint64_t deposits, uint8_t media, const gate_t::ptr& gate) NOEXCEPT;
-    void handle_fetch_claimed(const code& ec, uint64_t paid,
-        const server::faucet::balance& balance, uint8_t media,
-        const gate_t::ptr& gate) NOEXCEPT;
-    void complete_faucet_balance(const code& ec, uint64_t paid,
-        const server::faucet::balance& balance, uint8_t media,
-        const gate_t::ptr& gate) NOEXCEPT;
+    void drop_deposits(database::unspent_outputs& unspent) const NOEXCEPT;
     void send_refused(const code& reason) NOEXCEPT;
 
     // Utilities.

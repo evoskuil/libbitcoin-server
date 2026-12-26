@@ -46,19 +46,6 @@ static script to_change(const short_hash& hash) NOEXCEPT
     return { script::to_pay_witness_key_hash_pattern(hash) };
 }
 
-faucet::balance faucet::to_balance(const database::unspent_outputs& unspent,
-    size_t top) NOEXCEPT
-{
-    balance out{};
-    for (const auto& output: unspent)
-    {
-        auto& value = is_mature(output, top) ? out.spendable : out.immature;
-        value = ceilinged_add(value, output.out.value());
-    }
-
-    return out;
-}
-
 uint64_t faucet::to_fee(size_t count, const script& payee,
     double fee_rate) NOEXCEPT
 {
@@ -275,11 +262,6 @@ void faucet::close(size_t claim, bool paid) NOEXCEPT
         release(settled);
         return true;
     });
-}
-
-uint64_t faucet::paid(time at) const NOEXCEPT
-{
-    return at - day_ >= day ? zero : paid_;
 }
 
 } // namespace server

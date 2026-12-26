@@ -92,29 +92,6 @@ static bool is_signed(const transaction& tx, uint32_t index,
             endorse.back(), script_version::segwit, flags::bip143_rule);
 }
 
-// to_balance
-
-BC_AUTO_TEST_CASE(faucet__to_balance__no_outputs__zero)
-{
-    const auto balance = faucet::to_balance({}, top);
-    BC_REQUIRE_EQUAL(balance.spendable, 0u);
-    BC_REQUIRE_EQUAL(balance.immature, 0u);
-}
-
-BC_AUTO_TEST_CASE(faucet__to_balance__confirmed_and_unconfirmed__spendable)
-{
-    const auto balance = faucet::to_balance({ confirmed(0, 1'000), unconfirmed(1, 2'000) }, top);
-    BC_REQUIRE_EQUAL(balance.spendable, 3'000u);
-    BC_REQUIRE_EQUAL(balance.immature, 0u);
-}
-
-BC_AUTO_TEST_CASE(faucet__to_balance__immature_and_mature_coinbase__split)
-{
-    const auto balance = faucet::to_balance({ confirmed(0, 1'000, top - 98, zero), confirmed(1, 2'000, top - 99, zero) }, top);
-    BC_REQUIRE_EQUAL(balance.spendable, 2'000u);
-    BC_REQUIRE_EQUAL(balance.immature, 1'000u);
-}
-
 // to_fee
 
 BC_AUTO_TEST_CASE(faucet__to_fee__one_input__virtual_size)
@@ -312,6 +289,18 @@ BC_AUTO_TEST_CASE(faucet__open__day_elapsed__success)
     BC_REQUIRE(!instance.open(claim, "client1", payee1, faucet::time{}));
     instance.close(claim, true);
     BC_REQUIRE(!instance.open(claim, "client2", payee2, faucet::time{ 24h }));
+}
+
+BC_AUTO_TEST_CASE(faucet__open__unpaid_claim_of_previous_day__faucet_exhausted)
+{
+    size_t claim1{};
+    size_t claim2{};
+    size_t claim3{};
+    faucet instance{ amount, 1.0, 0, amount };
+    BC_REQUIRE(!instance.open(claim1, "client1", payee1, faucet::time{}));
+    BC_REQUIRE(!instance.open(claim2, "client2", payee2, faucet::time{ 24h }));
+    instance.close(claim1, false);
+    BC_REQUIRE_EQUAL(instance.open(claim3, "client3", payee3, faucet::time{ 24h }), server::error::faucet_exhausted);
 }
 
 // fund
@@ -521,62 +510,6 @@ BC_AUTO_TEST_CASE(faucet__fund__output_paid_and_earlier_claims_closed__spent)
     instance.close(claim2, false);
     BC_REQUIRE(!instance.open(claim3, "client3", payee3, faucet::time{}));
     BC_REQUIRE(!instance.fund(spent, claim3, outputs, top, payee));
-}
-
-// paid
-
-BC_AUTO_TEST_CASE(faucet__paid__none__zero)
-{
-    const faucet instance{ amount, 1.0, 0, 0 };
-    BC_REQUIRE_EQUAL(instance.paid(faucet::time{}), 0u);
-}
-
-BC_AUTO_TEST_CASE(faucet__paid__open_claim__amount)
-{
-    size_t claim{};
-    faucet instance{ amount, 1.0, 0, 0 };
-    BC_REQUIRE(!instance.open(claim, "client1", payee1, faucet::time{}));
-    BC_REQUIRE_EQUAL(instance.paid(faucet::time{}), amount);
-}
-
-BC_AUTO_TEST_CASE(faucet__paid__unpaid_claim__zero)
-{
-    size_t claim{};
-    faucet instance{ amount, 1.0, 0, 0 };
-    BC_REQUIRE(!instance.open(claim, "client1", payee1, faucet::time{}));
-    instance.close(claim, false);
-    BC_REQUIRE_EQUAL(instance.paid(faucet::time{}), 0u);
-}
-
-BC_AUTO_TEST_CASE(faucet__paid__two_paid_within_day__twice_amount)
-{
-    size_t claim{};
-    faucet instance{ amount, 1.0, 0, 0 };
-    BC_REQUIRE(!instance.open(claim, "client1", payee1, faucet::time{}));
-    instance.close(claim, true);
-    BC_REQUIRE(!instance.open(claim, "client2", payee2, faucet::time{ 1h }));
-    instance.close(claim, true);
-    BC_REQUIRE_EQUAL(instance.paid(faucet::time{ 23h }), amount + amount);
-}
-
-BC_AUTO_TEST_CASE(faucet__paid__unpaid_claim_of_previous_day__amount_of_day)
-{
-    size_t claim1{};
-    size_t claim2{};
-    faucet instance{ amount, 1.0, 0, 0 };
-    BC_REQUIRE(!instance.open(claim1, "client1", payee1, faucet::time{}));
-    BC_REQUIRE(!instance.open(claim2, "client2", payee2, faucet::time{ 24h }));
-    instance.close(claim1, false);
-    BC_REQUIRE_EQUAL(instance.paid(faucet::time{ 24h }), amount);
-}
-
-BC_AUTO_TEST_CASE(faucet__paid__day_elapsed__zero)
-{
-    size_t claim{};
-    faucet instance{ amount, 1.0, 0, 0 };
-    BC_REQUIRE(!instance.open(claim, "client1", payee1, faucet::time{}));
-    instance.close(claim, true);
-    BC_REQUIRE_EQUAL(instance.paid(faucet::time{ 24h }), 0u);
 }
 
 BC_AUTO_TEST_SUITE_END()

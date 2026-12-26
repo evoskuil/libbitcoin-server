@@ -152,7 +152,6 @@ void protocol_native::start() NOEXCEPT
 
     // Faucet methods.
     SUBSCRIBE_NATIVE(handle_post_faucet, _1, _2, _3, _4, _5);
-    SUBSCRIBE_NATIVE(handle_get_faucet_balance, _1, _2, _3, _4);
     protocol_html::start();
 }
 
