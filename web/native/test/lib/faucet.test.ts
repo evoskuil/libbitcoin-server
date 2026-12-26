@@ -38,7 +38,7 @@ function storage(): Storage {
   } as Storage;
 }
 
-// A socket that records its targets and answers each with the reply.
+// Socket that records targets and answers each with reply.
 function answering(reply: SocketReply) {
   const targets: string[] = [];
   const ask = (target: string) => {

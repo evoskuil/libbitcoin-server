@@ -522,7 +522,7 @@ public:
         /// Minutes between faucet claims of a client or address, zero disables.
         uint32_t faucet_cooldown_minutes{ 10 };
 
-        /// Satoshis claimed within a day at most (without fees), zero is unlimited.
+        /// Satoshis claimed per day at most (without fees), zero is unlimited.
         uint64_t faucet_daily_limit{ 10'000'000 };
     };
 

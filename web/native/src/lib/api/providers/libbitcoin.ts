@@ -143,7 +143,7 @@ async function poolReply(baseUrl: string, target: string, signal?: AbortSignal, 
   return pool(target, signal, timeoutMs);
 }
 
-// As poolReply, a reply that is an error thrown.
+// As poolReply, throwing error reply.
 async function poolRequest(baseUrl: string, target: string, signal?: AbortSignal): Promise<SocketReply> {
   const reply = await poolReply(baseUrl, target, signal, isAddressPath(target) ? ADDRESS_REQUEST_TIMEOUT_MS : undefined);
   if (typeof reply === 'string') {
