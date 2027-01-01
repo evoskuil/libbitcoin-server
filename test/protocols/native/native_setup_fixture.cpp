@@ -444,6 +444,41 @@ code native_setup_fixture::submit(const chain::transaction& tx)
 
 BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)
 
+size_t attachable_server_node::attach_services() NOEXCEPT
+{
+    std::promise<size_t> services{};
+    network::io::post(strand(), [&]() NOEXCEPT
+    {
+        attach_native_session();
+        attach_bitcoind_session();
+        attach_btcd_session();
+        attach_electrum_session();
+        attach_sparrow_session();
+        attach_esplora_session();
+        attach_stratum_v1_session();
+        attach_stratum_v2_session();
+        attach_stratum_sl_session();
+        attach_zmq_session();
+        attach_accounting_session();
+        services.set_value(service_subscriber_count());
+    });
+
+    return services.get_future().get();
+}
+
+size_t attachable_server_node::attach_persistent() NOEXCEPT
+{
+    std::promise<size_t> services{};
+    network::io::post(strand(), [&]() NOEXCEPT
+    {
+        attach_admin_session();
+        attach_statsd_session();
+        services.set_value(service_subscriber_count());
+    });
+
+    return services.get_future().get();
+}
+
 server_node_setup_fixture::server_node_setup_fixture()
   : config_
     {

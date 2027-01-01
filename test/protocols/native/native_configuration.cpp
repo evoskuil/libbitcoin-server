@@ -203,6 +203,16 @@ BC_AUTO_TEST_CASE(server_node__server_settings__always__server_settings)
     BC_REQUIRE(&server_.server_settings() == &config_.server);
 }
 
+BC_AUTO_TEST_CASE(server_node__attach_sessions__services__service_subscribed)
+{
+    BC_REQUIRE_EQUAL(server_.attach_services(), 11u);
+}
+
+BC_AUTO_TEST_CASE(server_node__attach_sessions__admin_statsd__not_service_subscribed)
+{
+    BC_REQUIRE_EQUAL(server_.attach_persistent(), 0u);
+}
+
 BC_AUTO_TEST_CASE(server_node__run__default__success)
 {
     BC_REQUIRE(!run([](server::configuration&) {}));
