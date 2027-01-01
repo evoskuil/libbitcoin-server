@@ -525,6 +525,17 @@ struct native_silent_setup_fixture
     }
 };
 
+// Exposes session attachment, returning the count of attached services.
+class attachable_server_node
+  : public server::server_node
+{
+public:
+    using server::server_node::server_node;
+
+    size_t attach_services() NOEXCEPT;
+    size_t attach_persistent() NOEXCEPT;
+};
+
 // Runs a server node on demand, for start sequence outcomes.
 struct server_node_setup_fixture
 {
@@ -541,7 +552,7 @@ protected:
     test::store_t store_;
     test::query_t query_;
     network::logger log_;
-    server::server_node server_;
+    attachable_server_node server_;
 
 private:
     void teardown();

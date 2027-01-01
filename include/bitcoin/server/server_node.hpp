@@ -87,6 +87,7 @@ protected:
     /// -----------------------------------------------------------------------
 
     /// Attach server sessions (base net doesn't specialize or start these).
+    /// Admin and statsd are not services, so are not stopped by stop_services.
     virtual session_accounting::ptr attach_accounting_session() NOEXCEPT;
     virtual session_admin::ptr attach_admin_session() NOEXCEPT;
     virtual session_native::ptr attach_native_session() NOEXCEPT;
