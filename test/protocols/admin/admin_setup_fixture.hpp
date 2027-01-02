@@ -146,7 +146,7 @@ struct admin_metrics_setup_fixture
     inline admin_metrics_setup_fixture()
       : admin_setup_fixture([](test::query_t& query)
         {
-            return test::setup_ten_block_store(query);
+            return test::setup_ten_block_filtered_store(query);
         }, [](server::configuration& config)
         {
             config.node.metrics.enabled = true;

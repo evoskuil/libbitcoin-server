@@ -119,6 +119,26 @@ bool setup_ten_block_store(query_t& query, uint32_t top_flags) NOEXCEPT
         query.push_confirmed(query.to_header(block9_hash), true);
 }
 
+static bool set_filter(query_t& query, const block& block) NOEXCEPT
+{
+    const auto link = query.to_header(block.hash());
+    return query.set_filter_body(link, block) && query.set_filter_head(link);
+}
+
+bool setup_ten_block_filtered_store(query_t& query) NOEXCEPT
+{
+    return setup_ten_block_store(query) &&
+        set_filter(query, block1) &&
+        set_filter(query, block2) &&
+        set_filter(query, block3) &&
+        set_filter(query, block4) &&
+        set_filter(query, block5) &&
+        set_filter(query, block6) &&
+        set_filter(query, block7) &&
+        set_filter(query, block8) &&
+        set_filter(query, block9);
+}
+
 // Blocks one through eight confirmed, block9 archived as a header only, off
 // the candidate chain.
 bool setup_archived_header_store(query_t& query) NOEXCEPT
