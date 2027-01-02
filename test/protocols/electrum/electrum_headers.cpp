@@ -1002,7 +1002,7 @@ BC_AUTO_TEST_CASE(electrum__blockchain_block_headers__checkpoint_v1_2__wrong_ver
     BC_REQUIRE_EQUAL(result, wrong_version.value());
 }
 
-BC_AUTO_TEST_CASE(electrum__blockchain_number_of_blocks_subscribe__not_header_notification__skipped)
+BC_FIXTURE_TEST_CASE(electrum__blockchain_number_of_blocks_subscribe__not_header_notification__skipped, electrum_no_relay_setup_fixture)
 {
     BC_REQUIRE(handshake(electrum::version::v1_0));
 
@@ -1020,7 +1020,7 @@ BC_AUTO_TEST_CASE(electrum__blockchain_number_of_blocks_subscribe__not_header_no
     BC_REQUIRE_EQUAL(notification.at("params").as_int64(), 10);
 }
 
-BC_AUTO_TEST_CASE(electrum__blockchain_headers_subscribe__not_header_notification__skipped)
+BC_FIXTURE_TEST_CASE(electrum__blockchain_headers_subscribe__not_header_notification__skipped, electrum_no_relay_setup_fixture)
 {
     BC_REQUIRE(handshake(electrum::version::v1_4));
 
