@@ -193,7 +193,10 @@ struct electrum_disabled_address_index_setup_fixture
       : electrum_setup_fixture([](test::query_t& query)
         {
             return test::setup_three_block_confirmed_address_store(query);
-        }, false)
+        }, false, [](configuration& config)
+        {
+            config.network.enable_relay = false;
+        })
     {
     }
 };
@@ -334,6 +337,21 @@ struct electrum_scoped_credential_setup_fixture
     }
 };
 
+struct electrum_no_relay_setup_fixture
+  : electrum_setup_fixture
+{
+    inline electrum_no_relay_setup_fixture()
+      : electrum_setup_fixture([](test::query_t& query)
+        {
+            return test::setup_ten_block_store(query);
+        }, true, [](configuration& config)
+        {
+            config.network.enable_relay = false;
+        })
+    {
+    }
+};
+
 struct electrum_unassociated_setup_fixture
   : electrum_setup_fixture
 {
@@ -341,6 +359,9 @@ struct electrum_unassociated_setup_fixture
       : electrum_setup_fixture([](test::query_t& query)
         {
             return test::setup_unassociated_store(query);
+        }, true, [](configuration& config)
+        {
+            config.network.enable_relay = false;
         })
     {
     }
@@ -353,6 +374,9 @@ struct electrum_dangling_setup_fixture
       : electrum_setup_fixture([](test::query_t& query)
         {
             return test::setup_dangling_store(query);
+        }, true, [](configuration& config)
+        {
+            config.network.enable_relay = false;
         })
     {
     }

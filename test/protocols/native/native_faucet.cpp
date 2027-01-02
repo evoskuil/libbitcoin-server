@@ -48,28 +48,45 @@ static system::chain::transaction to_deposit(uint32_t index, uint64_t value,
     };
 }
 
-// Block of tx, following tx of index in coinbase position.
-static system::chain::block to_block(const system::hash_digest& parent,
-    uint32_t index, const system::chain::transaction& tx) NOEXCEPT
+// Tx spending the output of source, of the same value, to script.
+static system::chain::transaction to_spend(
+    const system::chain::transaction& source,
+    const system::chain::script& script) NOEXCEPT
 {
     using namespace system::chain;
+    const auto value = source.outputs_ptr()->front()->value();
     return
     {
-        header{ 1, parent, tx.hash(false), 0x41424344, 0x1d00ffff, 0 },
-        transactions{ to_deposit(index, 1, {}), tx }
+        1, inputs{ { point{ source.hash(false), 0 }, {}, max_uint32 } },
+        outputs{ { value, script } }, 0
     };
 }
 
-static const system::chain::transaction deposit = to_deposit(1, 1'000'000,
+// Block of source, in coinbase position, and its spend to script.
+static system::chain::block to_block(const system::hash_digest& parent,
+    const system::chain::transaction& source,
+    const system::chain::script& script={}) NOEXCEPT
+{
+    using namespace system::chain;
+    const auto spend = to_spend(source, script);
+    return
+    {
+        header{ 1, parent, spend.hash(false), 0x41424344, 0x1d00ffff, 0 },
+        transactions{ source, spend }
+    };
+}
+
+static const system::chain::transaction funding = to_deposit(1, 1'000'000, {});
+static const system::chain::transaction deposit = to_spend(funding,
     faucet_script());
 static const system::chain::block empty1 = to_block(test::block0_hash,
-    11, to_deposit(2, 1, {}));
+    to_deposit(2, 1, {}));
 static const system::chain::block funded1 = to_block(test::block0_hash,
-    13, deposit);
-static const system::chain::block funded2 = to_block(empty1.hash(), 14,
-    deposit);
+    funding, faucet_script());
+static const system::chain::block funded2 = to_block(empty1.hash(),
+    funding, faucet_script());
 static const system::chain::block empty3 = to_block(funded2.hash(),
-    15, to_deposit(4, 1, {}));
+    to_deposit(4, 1, {}));
 
 static bool confirm(test::query_t& query, const system::chain::block& block,
     uint32_t height) NOEXCEPT
