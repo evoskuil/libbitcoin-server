@@ -257,6 +257,7 @@ void ephemeral(server::configuration& out) NOEXCEPT
     service(services.esplora);
     service(services.stratum_v1);
     service(services.stratum_v2);
+    service(services.stratum_sl);
     service(services.zmq);
     service(services.accounting);
 }
