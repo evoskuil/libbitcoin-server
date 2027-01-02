@@ -220,6 +220,24 @@ native_setup_fixture::create_post(std::string_view target,
     return request;
 }
 
+void native_setup_fixture::fault(const network::code& ec)
+{
+    server_.fault(ec);
+}
+
+bool native_setup_fixture::listening()
+{
+    return !is_zero(server_.binding().port());
+}
+
+bool native_setup_fixture::dropped()
+{
+    network::code ec{};
+    std::array<char, 1> byte{};
+    network::io::read(socket_, network::io::buffer(byte), ec);
+    return !!ec;
+}
+
 bool native_setup_fixture::expect_dropped(std::string_view target)
 {
     test::write_http(socket_, create_request(target));

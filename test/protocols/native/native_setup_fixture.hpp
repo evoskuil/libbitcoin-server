@@ -94,6 +94,15 @@ struct native_setup_fixture
     // Validate and pool the tx (requires start).
     network::code submit(const system::chain::transaction& tx);
 
+    // Fault the node.
+    void fault(const network::code& ec);
+
+    // True if the service acceptor is listening.
+    bool listening();
+
+    // Wait on the server to drop the client connection, true if dropped.
+    bool dropped();
+
 protected:
     server::configuration config_;
     test::store_t store_;

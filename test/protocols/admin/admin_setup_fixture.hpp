@@ -77,6 +77,15 @@ struct admin_setup_fixture
     // Collect a metrics snapshot, true if collected.
     bool collect_metrics();
 
+    // Fault the node.
+    void fault(const network::code& ec);
+
+    // True if the indexed service acceptor is listening.
+    bool listening(size_t index);
+
+    // Replace the client connection.
+    void reconnect();
+
 protected:
     server::configuration config_;
     test::store_t store_;
@@ -106,6 +115,25 @@ struct admin_ten_block_setup_fixture
       : admin_setup_fixture([](test::query_t& query)
         {
             return test::setup_ten_block_store(query);
+        })
+    {
+    }
+};
+
+// Configured with native as a second service, and for reconnection.
+struct admin_native_setup_fixture
+  : admin_setup_fixture
+{
+    inline admin_native_setup_fixture()
+      : admin_setup_fixture([](test::query_t& query)
+        {
+            return test::setup_ten_block_store(query);
+        }, [](server::configuration& config)
+        {
+            config.server.admin.connections = 2;
+            config.server.native.connections = 1;
+            config.server.native.path = "unused";
+            config.server.native.binds = { { ADMIN_ENDPOINT } };
         })
     {
     }
