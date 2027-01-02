@@ -311,6 +311,23 @@ data_chunk admin_setup_fixture::ws_get_data(std::string_view message)
     return ws_receive();
 }
 
+void admin_setup_fixture::fault(const network::code& ec)
+{
+    server_.fault(ec);
+}
+
+bool admin_setup_fixture::listening(size_t index)
+{
+    return !is_zero(server_.binding(index).port());
+}
+
+void admin_setup_fixture::reconnect()
+{
+    socket_.close();
+    socket_ = network::io::socket{ io };
+    REQUIRE_SUCCESS(socket_, connect, server_.binding());
+}
+
 void admin_setup_fixture::write(uint8_t level, const std::string& message)
 {
     log_.write(level) << message;

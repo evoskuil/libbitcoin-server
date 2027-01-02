@@ -133,6 +133,16 @@ BC_AUTO_TEST_CASE(native__configuration__data__not_acceptable)
     BC_REQUIRE_EQUAL(get_status("/v1/configuration?format=data"), http::status::not_acceptable);
 }
 
+// fault
+// ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(native__fault__node_fault__stopped)
+{
+    fault(database::error::integrity);
+    BC_REQUIRE(!listening());
+    BC_REQUIRE(dropped());
+}
+
 BC_AUTO_TEST_SUITE_END()
 
 BC_FIXTURE_TEST_SUITE(native_advertise_tests, native_advertise_setup_fixture)

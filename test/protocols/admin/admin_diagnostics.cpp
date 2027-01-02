@@ -764,6 +764,31 @@ BC_AUTO_TEST_CASE(admin__ws_metrics_subscribe__collected__snapshot_then_notifica
 
 BC_AUTO_TEST_SUITE_END()
 
+BC_FIXTURE_TEST_SUITE(admin_native_tests, admin_native_setup_fixture)
+
+BC_AUTO_TEST_CASE(admin__fault__node_fault__only_native_stopped)
+{
+    BC_REQUIRE(listening(1));
+    fault(database::error::integrity);
+    BC_REQUIRE(listening(0));
+    BC_REQUIRE(!listening(1));
+}
+
+BC_AUTO_TEST_CASE(admin__fault__node_fault__connected_client_served)
+{
+    fault(database::error::integrity);
+    BC_REQUIRE(get_status("/v1/top?format=json") == status::ok);
+}
+
+BC_AUTO_TEST_CASE(admin__fault__node_fault__new_client_served)
+{
+    fault(database::error::integrity);
+    reconnect();
+    BC_REQUIRE(get_status("/v1/top?format=json") == status::ok);
+}
+
+BC_AUTO_TEST_SUITE_END()
+
 BC_FIXTURE_TEST_SUITE(admin_scoped_credential_tests,
     admin_scoped_credential_setup_fixture)
 
